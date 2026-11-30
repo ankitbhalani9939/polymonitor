@@ -11,6 +11,7 @@ import { SpreadDeck, type DisplaySpread } from "./SpreadDeck";
 import { SpreadChart } from "./SpreadChart";
 import { AlertsFeed } from "./AlertsFeed";
 import { Positions } from "./Positions";
+import { TradeHistory } from "./TradeHistory";
 import { SettingsPanel } from "./SettingsPanel";
 
 const BTC_ACCENT = "#f7931a";
@@ -354,6 +355,8 @@ export function Terminal() {
         </div>
 
         <Positions positions={tfSnap.positions} stats={tfSnap.stats} closingId={closingId} onClose={close} />
+
+        <TradeHistory />
 
         <footer className="flex flex-wrap items-center justify-between gap-2 px-1 pb-2 pt-1">
           <span className="micro-label !text-[8.5px]">
