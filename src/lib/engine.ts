@@ -302,9 +302,11 @@ export async function openTrade(opts: {
     }
 
     note = "";
+    const slippage = Number(settings.fakSlippage ?? 0.03);
 
     if (orderType === "FOK") {
-      // ── FOK: PAIR GATE WITH PRE-FLIGHT DEPTH CHECK ────────────────────
+      // ── LIMIT (GTC) MODE ──────────────────────────────────────────────
+      // For Limit orders, we use the tight +3 cent buffer as the resting limit price.
       const caps = legs.map((l) => Math.min(0.99, Math.ceil((l.price + 0.03) * 100) / 100));
       note += "[PRE-FLIGHT] ";
       const depthChecks = await Promise.all(
@@ -341,7 +343,7 @@ export async function openTrade(opts: {
         for (let i = 0; i < legs.length; i++) {
           const leg = legs[i];
           if (abortPair) {
-            note += `[${leg.coin} ${leg.outcome}: SKIPPED — prior leg failed, exchange never contacted] `;
+            note += `[${leg.coin} ${leg.outcome}: SKIPPED — prior leg failed] `;
             results.push({ leg, ok: false, err: "skipped" });
             continue;
           }
@@ -371,18 +373,19 @@ export async function openTrade(opts: {
                 await cancelLiveOrder(r.result.orderId);
                 note += `[CANCEL ${r.leg.coin} ${r.leg.outcome}: unwind sent] `;
               } catch {
-                note += `[CANCEL ${r.leg.coin} ${r.leg.outcome}: unwind FAILED — check polymarket.com] `;
+                note += `[CANCEL ${r.leg.coin} ${r.leg.outcome}: unwind FAILED — check manually] `;
               }
             }
           }
-          note += "[FOK PAIR ABORTED] ";
+          note += "[PAIR ABORTED] ";
         }
       }
     } else {
-      // ── FAK: INDEPENDENT LEGS ─────────────────────────────────────────
+      // ── FAK (MARKET) MODE ─────────────────────────────────────────────
+      // Uses the user-defined slippage setting from the panel.
       for (const leg of legs) {
         try {
-          const cap = Math.min(0.99, Math.ceil((leg.price + 0.03) * 100) / 100);
+          const cap = Math.min(0.99, Math.ceil((leg.price + slippage) * 100) / 100);
           const r = await executeLiveBuy(leg.tokenId, leg.costUsd, leg.shares, cap, "FAK", opts.timeframe);
           leg.orderId = r.orderId ?? undefined;
           leg.orderStatus = r.status;
